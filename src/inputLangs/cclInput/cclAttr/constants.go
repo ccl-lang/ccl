@@ -1,6 +1,12 @@
 package cclAttr
 
 const (
+	AttrPbFieldId                 CCLAttributeName = "PbFieldId"
+	AttrPbEncoding                CCLAttributeName = "PbEncoding"
+	AttrPbKeyEncoding             CCLAttributeName = "PbKeyEncoding"
+	AttrPbValueEncoding           CCLAttributeName = "PbValueEncoding"
+	AttrPbPacked                  CCLAttributeName = "PbPacked"
+	AttrPbOneof                   CCLAttributeName = "PbOneof"
 	AttrCCLVersion                CCLAttributeName = "CCLVersion"
 	AttrSerializationType         CCLAttributeName = "SerializationType"
 	AttrJsonPropertyName          CCLAttributeName = "JsonPropertyName"

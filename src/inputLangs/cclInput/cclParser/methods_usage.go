@@ -53,7 +53,7 @@ func (p *CCLAstParser) parseTypeExpressionFromTokens(
 		}
 	}
 
-	baseTypeExpr, err := p.parseSimpleTypeExpressionFromTokens(allTokens[:last+1])
+	baseTypeExpr, err := p.parseBaseTypeExpression(allTokens[:last+1])
 	if err != nil {
 		return nil, err
 	}
@@ -122,4 +122,41 @@ func (p *CCLAstParser) parseSimpleTypeExpressionFromTokens(
 		IsBuiltinToken: false,
 		SourcePosition: basePosition,
 	}, nil
+}
+
+func (p *CCLAstParser) parseBaseTypeExpression(tokens []*cclLexer.CCLToken) (cclAst.TypeExpression, error) {
+	if len(tokens) == 0 || tokens[0].Type != cclLexer.TokenTypeDataType || tokens[0].GetDataTypeName() != "map" {
+		return p.parseSimpleTypeExpressionFromTokens(tokens)
+	}
+	if len(tokens) < 6 || tokens[1].Type != cclLexer.TokenTypeLeftAngle || tokens[len(tokens)-1].Type != cclLexer.TokenTypeRightAngle {
+		return nil, p.ErrInvalidSyntax("Expected map<Key, Value>")
+	}
+	depth, comma := 0, -1
+	for index := 2; index < len(tokens)-1; index++ {
+		switch tokens[index].Type {
+		case cclLexer.TokenTypeLeftAngle:
+			depth++
+		case cclLexer.TokenTypeRightAngle:
+			depth--
+		case cclLexer.TokenTypeComma:
+			if depth == 0 {
+				if comma >= 0 {
+					return nil, p.ErrInvalidSyntax("A map requires exactly two types")
+				}
+				comma = index
+			}
+		}
+	}
+	if comma < 0 || depth != 0 {
+		return nil, p.ErrInvalidSyntax("Expected map<Key, Value>")
+	}
+	key, err := p.parseTypeExpressionFromTokens(tokens[2:comma])
+	if err != nil {
+		return nil, err
+	}
+	value, err := p.parseTypeExpressionFromTokens(tokens[comma+1 : len(tokens)-1])
+	if err != nil {
+		return nil, err
+	}
+	return &cclAst.MapTypeExpression{KeyType: key, ValueType: value, SourcePosition: p.getSourcePositionForToken(tokens[0])}, nil
 }

@@ -91,3 +91,7 @@ func (p *ModelFieldDefinition) HasDefaultValue() bool {
 }
 
 //---------------------------------------------------------
+
+func (u *CCLTypeUsage) IsMap() bool {
+	return u.definition.GetName() == TypeNameMap
+}

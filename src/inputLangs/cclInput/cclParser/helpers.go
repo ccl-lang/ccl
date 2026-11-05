@@ -27,6 +27,7 @@ func ParseCCLSourceFile(options *CCLParseOptions) (*cclValues.SourceCodeDefiniti
 		return nil, err
 	}
 
+	options.CodeContext.TargetLanguage = options.TargetLanguage
 	return sanitizeFileGraph(options.CodeContext, astFiles, rootAst)
 }
 
@@ -64,6 +65,7 @@ func ParseCCL(
 		}
 	}
 
+	ctx.TargetLanguage = options.TargetLanguage
 	return cclSanitizer.SanitizeCCLAst(ctx, astFile)
 }
 
@@ -76,11 +78,14 @@ func sanitizeFileGraph(
 		CodeContext: ctx,
 	}
 
+	definitions := make([]*cclValues.SourceCodeDefinition, 0, len(astFiles))
 	for _, astFile := range astFiles {
-		definition, err := cclSanitizer.SanitizeCCLDeclarations(ctx, astFile)
+		definition, err := cclSanitizer.RegisterCCLDeclarations(ctx, astFile)
 		if err != nil {
 			return nil, err
 		}
+
+		definitions = append(definitions, definition)
 
 		if rootAst != nil && astFile.FilePath == rootAst.FilePath {
 			aggregate.SourceFileId = definition.SourceFileId
@@ -92,6 +97,12 @@ func sanitizeFileGraph(
 		aggregate.GlobalAttributes = append(aggregate.GlobalAttributes, definition.GlobalAttributes...)
 		aggregate.FileAttributes = append(aggregate.FileAttributes, definition.FileAttributes...)
 		aggregate.NamespaceAttributes = append(aggregate.NamespaceAttributes, definition.NamespaceAttributes...)
+	}
+
+	for index, astFile := range astFiles {
+		if err := cclSanitizer.ResolveCCLFields(definitions[index], astFile); err != nil {
+			return nil, err
+		}
 	}
 
 	if err := cclSanitizer.ResolveEnumMappings(ctx); err != nil {

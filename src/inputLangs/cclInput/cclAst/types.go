@@ -40,3 +40,10 @@ type ArrayTypeExpression struct {
 	Length         int
 	SourcePosition *cclUtils.SourceCodePosition
 }
+
+// MapTypeExpression represents map<Key, Value>.
+type MapTypeExpression struct {
+	KeyType        TypeExpression
+	ValueType      TypeExpression
+	SourcePosition *cclUtils.SourceCodePosition
+}

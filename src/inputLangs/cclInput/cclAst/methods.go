@@ -27,3 +27,6 @@ func (a *ArrayTypeExpression) GetSourcePosition() *cclUtils.SourceCodePosition {
 	}
 	return a.SourcePosition
 }
+
+func (t *MapTypeExpression) GetTypeExpressionKind() TypeExpressionKind       { return TypeExpressionKindMap }
+func (t *MapTypeExpression) GetSourcePosition() *cclUtils.SourceCodePosition { return t.SourcePosition }

@@ -4,6 +4,7 @@ const (
 	TypeExpressionKindUnknown TypeExpressionKind = iota
 	TypeExpressionKindSimpleName
 	TypeExpressionKindArray
+	TypeExpressionKindMap
 )
 
 const (

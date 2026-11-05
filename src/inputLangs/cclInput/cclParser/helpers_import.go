@@ -2,6 +2,8 @@ package cclParser
 
 import (
 	"path/filepath"
+	"runtime"
+	"strings"
 
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclAst"
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclUtils"
@@ -9,9 +11,7 @@ import (
 
 func newImportGraphResolver() *importGraphResolver {
 	return &importGraphResolver{
-		visitedFiles: map[string]bool{},
-		activeFiles:  map[string]bool{},
-		fileAsts:     map[string]*cclAst.CCLFileAST{},
+		fileAsts: map[string]*cclAst.CCLFileAST{},
 	}
 }
 
@@ -79,4 +79,12 @@ func getImportDeclSourcePosition(importDecl *cclAst.ImportDecl) *cclUtils.Source
 	}
 
 	return importDecl.SourcePosition
+}
+
+// Windows import paths may differ only in case while naming the same file.
+func importFileKey(path string) string {
+	if runtime.GOOS == "windows" {
+		return strings.ToLower(path)
+	}
+	return path
 }

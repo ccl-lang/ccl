@@ -31,7 +31,8 @@ func (l LanguageType) IsUnsupported() bool {
 // valid and supported by us.
 func (n NamingStyle) IsValid() bool {
 	switch n {
-	case StyleCamelCase,
+	case StyleOriginal,
+		StyleCamelCase,
 		StylePascalCase,
 		StyleSnakeCase,
 		StyleKebabCase,
@@ -45,6 +46,8 @@ func (n NamingStyle) IsValid() bool {
 // ApplyStyle applies the specific naming style to the passed value.
 func (n NamingStyle) ApplyStyle(value string) string {
 	switch n {
+	case StyleOriginal:
+		return value
 	case StyleCamelCase:
 		return caseUtils.ToCamelCase(value)
 	case StylePascalCase:

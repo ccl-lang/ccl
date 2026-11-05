@@ -91,6 +91,18 @@ func (c *GoGenerationContext) getGoTypeForUsage(
 	targetType *cclValues.CCLTypeUsage,
 	field *CCLField,
 ) (string, error) {
+	if targetType.IsMap() {
+		args := targetType.GetGenericArgs()
+		key, err := c.getGoTypeForUsage(args[0], field)
+		if err != nil {
+			return "", err
+		}
+		value, err := c.getGoTypeForUsage(args[1], field)
+		if err != nil {
+			return "", err
+		}
+		return "map[" + key + "]" + value, nil
+	}
 	if mappedType, ok := CCLTypesToGoTypes[targetType.GetName()]; ok {
 		return mappedType, nil
 	}

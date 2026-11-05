@@ -28,6 +28,7 @@ var (
 		"pointer":  TypeNamePointer,
 		"Pointer":  TypeNamePointer,
 		"array":    TypeNameArray,
+		"map":      TypeNameMap,
 		"Array":    TypeNameArray,
 	}
 )

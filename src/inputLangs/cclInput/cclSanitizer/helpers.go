@@ -60,6 +60,21 @@ func ResolveTypeUsageForModel(
 		}
 
 		return resolveCustomTypeUsage(ctx, currentNamespace, currentModelName, node), nil
+	case *cclAst.MapTypeExpression:
+		key, err := ResolveTypeUsageForModel(ctx, currentNamespace, currentModelName, node.KeyType)
+		if err != nil {
+			return nil, err
+		}
+		switch key.GetName() {
+		case "string", "bool", "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64":
+		default:
+			return nil, &TypeUsageResolutionError{Message: "map keys must be strings, booleans or integers", SourcePosition: node.SourcePosition}
+		}
+		value, err := ResolveTypeUsageForModel(ctx, currentNamespace, currentModelName, node.ValueType)
+		if err != nil {
+			return nil, err
+		}
+		return ctx.NewMapTypeUsage(key, value), nil
 	case *cclAst.ArrayTypeExpression:
 		if node == nil {
 			return nil, &TypeUsageResolutionError{

@@ -59,3 +59,8 @@ const (
 	tokenTypeEqualOperator      // ==
 	TokenTypeNotEqualOperator   // !=
 )
+
+const (
+	TokenTypeLeftAngle  CCLTokenType = TokenTypeNotEqualOperator + 1
+	TokenTypeRightAngle CCLTokenType = TokenTypeNotEqualOperator + 2
+)

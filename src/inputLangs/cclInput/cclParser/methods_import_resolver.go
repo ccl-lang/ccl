@@ -2,7 +2,6 @@ package cclParser
 
 import (
 	"os"
-	"strings"
 
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclAst"
 )
@@ -65,17 +64,9 @@ func (r *importGraphResolver) parseAbsoluteSourceFileGraphAsAST(
 	sourceFilePath string,
 	importDecl *cclAst.ImportDecl,
 ) (*cclAst.CCLFileAST, string, error) {
-	if r.visitedFiles[sourceFilePath] {
-		return r.fileAsts[sourceFilePath], "", nil
-	}
-
-	if r.activeFiles[sourceFilePath] {
-		return nil, "", &ImportResolutionError{
-			ImportPath:     getImportDeclPath(importDecl),
-			ResolvedPath:   sourceFilePath,
-			Message:        "import cycle detected: " + r.formatImportCycle(sourceFilePath),
-			SourcePosition: getImportDeclSourcePosition(importDecl),
-		}
+	key := importFileKey(sourceFilePath)
+	if sourceAst, exists := r.fileAsts[key]; exists {
+		return sourceAst, "", nil
 	}
 
 	sourceContentBytes, err := os.ReadFile(sourceFilePath)
@@ -109,12 +100,9 @@ func (r *importGraphResolver) parseAbsoluteSourceFileGraphAsAST(
 		}
 	}
 
-	r.activeFiles[sourceFilePath] = true
-	r.fileStack = append(r.fileStack, sourceFilePath)
-	defer func() {
-		delete(r.activeFiles, sourceFilePath)
-		r.fileStack = r.fileStack[:len(r.fileStack)-1]
-	}()
+	// Publish the syntax tree before traversing imports. A back edge reuses
+	// this tree; all declarations will be resolved in the graph-wide pass.
+	r.fileAsts[key] = sourceAst
 
 	for _, currentImport := range sourceAst.Imports {
 		importedFilePath, err := resolveImportPath(sourceFilePath, currentImport)
@@ -127,112 +115,28 @@ func (r *importGraphResolver) parseAbsoluteSourceFileGraphAsAST(
 		}
 	}
 
-	r.fileAsts[sourceFilePath] = sourceAst
 	r.orderedAsts = append(r.orderedAsts, sourceAst)
-	r.visitedFiles[sourceFilePath] = true
 
 	return sourceAst, sourceContent, nil
 }
 
 func (r *importGraphResolver) parseAbsoluteSourceFileAsAST(
-	sourceFilePath string,
-	importDecl *cclAst.ImportDecl,
+	sourceFilePath string, importDecl *cclAst.ImportDecl,
 ) (*cclAst.CCLFileAST, string, error) {
-	if r.visitedFiles[sourceFilePath] {
-		return &cclAst.CCLFileAST{
-			FilePath: sourceFilePath,
-		}, "", nil
-	}
-
-	if r.activeFiles[sourceFilePath] {
-		return nil, "", &ImportResolutionError{
-			ImportPath:     getImportDeclPath(importDecl),
-			ResolvedPath:   sourceFilePath,
-			Message:        "import cycle detected: " + r.formatImportCycle(sourceFilePath),
-			SourcePosition: getImportDeclSourcePosition(importDecl),
-		}
-	}
-
-	sourceContentBytes, err := os.ReadFile(sourceFilePath)
+	root, content, err := r.parseAbsoluteSourceFileGraphAsAST(sourceFilePath, importDecl)
 	if err != nil {
-		return nil, "", &ImportResolutionError{
-			ImportPath:     getImportDeclPath(importDecl),
-			ResolvedPath:   sourceFilePath,
-			Message:        "failed to read CCL source file",
-			SourcePosition: getImportDeclSourcePosition(importDecl),
-			InnerError:     err,
-		}
+		return nil, "", err
 	}
-
-	sourceContent := string(sourceContentBytes)
-	sourceAst, err := ParseCCLSourceContentAsAST(&CCLParseOptions{
-		SourceFilePath: sourceFilePath,
-		SourceContent:  sourceContent,
-		TargetLanguage: r.targetLanguage,
-	})
-	if err != nil {
-		if importDecl == nil {
-			return nil, "", err
-		}
-
-		return nil, "", &ImportResolutionError{
-			ImportPath:     importDecl.Path,
-			ResolvedPath:   sourceFilePath,
-			Message:        "failed to parse imported CCL source file",
-			SourcePosition: importDecl.SourcePosition,
-			InnerError:     err,
-		}
+	merged := &cclAst.CCLFileAST{
+		FilePath: root.FilePath, Namespace: root.Namespace,
+		Imports: root.Imports, SourcePosition: root.SourcePosition,
 	}
-
-	r.activeFiles[sourceFilePath] = true
-	r.fileStack = append(r.fileStack, sourceFilePath)
-	defer func() {
-		delete(r.activeFiles, sourceFilePath)
-		r.fileStack = r.fileStack[:len(r.fileStack)-1]
-	}()
-
-	mergedAst := &cclAst.CCLFileAST{
-		FilePath:       sourceAst.FilePath,
-		Namespace:      sourceAst.Namespace,
-		Imports:        append([]*cclAst.ImportDecl{}, sourceAst.Imports...),
-		SourcePosition: sourceAst.SourcePosition,
+	for _, source := range r.orderedAsts {
+		merged.GlobalAttributes = append(merged.GlobalAttributes, source.GlobalAttributes...)
+		merged.FileAttributes = append(merged.FileAttributes, source.FileAttributes...)
+		merged.NamespaceAttributes = append(merged.NamespaceAttributes, source.NamespaceAttributes...)
+		merged.Models = append(merged.Models, source.Models...)
+		merged.Enums = append(merged.Enums, source.Enums...)
 	}
-
-	for _, currentImport := range sourceAst.Imports {
-		importedFilePath, err := resolveImportPath(sourceFilePath, currentImport)
-		if err != nil {
-			return nil, "", err
-		}
-
-		importedAst, _, err := r.parseAbsoluteSourceFileAsAST(importedFilePath, currentImport)
-		if err != nil {
-			return nil, "", err
-		}
-
-		mergedAst.GlobalAttributes = append(mergedAst.GlobalAttributes, importedAst.GlobalAttributes...)
-		mergedAst.FileAttributes = append(mergedAst.FileAttributes, importedAst.FileAttributes...)
-		mergedAst.NamespaceAttributes = append(mergedAst.NamespaceAttributes, importedAst.NamespaceAttributes...)
-		mergedAst.Models = append(mergedAst.Models, importedAst.Models...)
-	}
-
-	mergedAst.GlobalAttributes = append(mergedAst.GlobalAttributes, sourceAst.GlobalAttributes...)
-	mergedAst.FileAttributes = append(mergedAst.FileAttributes, sourceAst.FileAttributes...)
-	mergedAst.NamespaceAttributes = append(mergedAst.NamespaceAttributes, sourceAst.NamespaceAttributes...)
-	mergedAst.Models = append(mergedAst.Models, sourceAst.Models...)
-	r.visitedFiles[sourceFilePath] = true
-
-	return mergedAst, sourceContent, nil
-}
-
-func (r *importGraphResolver) formatImportCycle(repeatedPath string) string {
-	cyclePaths := append([]string{}, r.fileStack...)
-	cyclePaths = append(cyclePaths, repeatedPath)
-	for index, currentPath := range cyclePaths {
-		if currentPath == repeatedPath {
-			cyclePaths = cyclePaths[index:]
-			break
-		}
-	}
-
-	return strings.Join(cyclePaths, " -> ")
+	return merged, content, nil
 }

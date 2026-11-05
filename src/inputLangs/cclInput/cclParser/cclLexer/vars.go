@@ -4,6 +4,8 @@ import "github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclValues"
 
 var (
 	tokenTypesToNames = map[CCLTokenType]string{
+		TokenTypeLeftAngle:          "LEFT_ANGLE",
+		TokenTypeRightAngle:         "RIGHT_ANGLE",
 		TokenTypeReservedForFuture:  "RESERVED_FOR_FUTURE",
 		TokenTypeError:              "ERROR",
 		TokenTypeComment:            "COMMENT",
@@ -49,6 +51,8 @@ var (
 	}
 
 	oneCharSimpleTokens = singleTokenContainer{
+		'<': TokenTypeLeftAngle,
+		'>': TokenTypeRightAngle,
 		':': TokenTypeColon,
 		';': TokenTypeSemicolon,
 		'{': TokenTypeLeftBrace,

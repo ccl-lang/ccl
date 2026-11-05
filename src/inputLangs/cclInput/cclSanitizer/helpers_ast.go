@@ -24,8 +24,8 @@ func SanitizeCCLAst(
 	return definition, nil
 }
 
-// SanitizeCCLDeclarations registers a file before source-graph relationships are resolved.
-func SanitizeCCLDeclarations(
+// RegisterCCLDeclarations registers types and enums before any fields are resolved.
+func RegisterCCLDeclarations(
 	ctx *cclValues.CCLCodeContext,
 	ast *cclAst.CCLFileAST,
 ) (*cclValues.SourceCodeDefinition, error) {
@@ -50,8 +50,6 @@ func SanitizeCCLDeclarations(
 		Namespace:   fileNamespace,
 	}
 	sourceFileId := ctx.RegisterSourceCodeDefinition(definition)
-	nameValidator := newFieldNameValidator(ast, fileNamespace)
-	fieldTypeUsages := []*fieldTypeUsageCheck{}
 
 	for _, globalAttr := range ast.GlobalAttributes {
 		if globalAttr == nil {
@@ -196,98 +194,6 @@ func SanitizeCCLDeclarations(
 			definition.TypeDefinitions = append(definition.TypeDefinitions, enumTypeDef)
 		}
 
-		for _, fieldAst := range modelAst.Fields {
-			if fieldAst == nil {
-				return nil, &AstSanitizationError{
-					Message:        "nil field declaration in AST",
-					SourcePosition: modelAst.SourcePosition,
-				}
-			}
-
-			if err := nameValidator.ValidateFieldName(
-				modelNamespace,
-				modelDef.Name,
-				fieldAst,
-			); err != nil {
-				return nil, err
-			}
-
-			if modelDef.GetFieldByName(fieldAst.Name) != nil {
-				return nil, &cclErrors.DuplicateFieldError{
-					ModelName:      modelDef.Name,
-					FieldName:      fieldAst.Name,
-					SourcePosition: fieldAst.SourcePosition,
-				}
-			}
-
-			fieldDef := &cclValues.ModelFieldDefinition{
-				OwnedBy: modelDef,
-				Name:    fieldAst.Name,
-			}
-
-			for _, attrAst := range fieldAst.Attributes {
-				if attrAst == nil {
-					return nil, &AstSanitizationError{
-						Message:        "nil field attribute in AST",
-						SourcePosition: fieldAst.SourcePosition,
-					}
-				}
-
-				attrUsage, err := ResolveAttributeUsage(ctx, attrAst)
-				if err != nil {
-					return nil, err
-				}
-				attrUsage.SourceFileId = sourceFileId
-				fieldDef.Attributes = append(fieldDef.Attributes, attrUsage)
-			}
-
-			if fieldAst.Type != nil {
-				typeUsage, err := ResolveTypeUsageForModel(
-					ctx,
-					modelNamespace,
-					modelDef.Name,
-					fieldAst.Type,
-				)
-				if err != nil {
-					return nil, err
-				}
-				if typeUsage == nil {
-					return nil, &AstSanitizationError{
-						Message:        "field type resolved to nil",
-						SourcePosition: fieldAst.SourcePosition,
-					}
-				}
-				fieldDef.ChangeValueType(typeUsage)
-				fieldTypeUsages = append(fieldTypeUsages, &fieldTypeUsageCheck{
-					modelName:      modelDef.Name,
-					fieldName:      fieldDef.Name,
-					typeUsage:      typeUsage,
-					sourcePosition: fieldAst.SourcePosition,
-				})
-			} else {
-				return nil, &AstSanitizationError{
-					Message:        "field has no type",
-					SourcePosition: fieldAst.SourcePosition,
-				}
-			}
-
-			if fieldAst.Value != nil {
-				value, err := resolveFieldDefaultValue(
-					ctx,
-					fieldDef.Type,
-					modelNamespace,
-					modelDef.Name,
-					fieldAst.Value,
-				)
-				if err != nil {
-					return nil, err
-				}
-				fieldDef.ChangeDefaultValue(value)
-			}
-
-			modelDef.Fields = append(modelDef.Fields, fieldDef)
-		}
-
 		modelTypeDef, err := ctx.NewModelTypeDefinition(&cclValues.SimpleTypeName{
 			TypeName:  modelDef.Name,
 			Namespace: modelNamespace,
@@ -298,10 +204,6 @@ func SanitizeCCLDeclarations(
 		modelTypeDef.ChangeSourceFileId(sourceFileId)
 
 		definition.TypeDefinitions = append(definition.TypeDefinitions, modelTypeDef)
-	}
-
-	if err := validateFieldTypeUsages(fieldTypeUsages); err != nil {
-		return nil, err
 	}
 
 	return definition, nil

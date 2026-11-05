@@ -19,9 +19,22 @@ type GoGenerationContext struct {
 	*gen.CodeGenerationBase
 
 	// CodeByPath maps relative output file paths to their builders.
-	CodeByPath map[string]*codeBuilder.CodeBuilder
+	CodeByPath     map[string]*codeBuilder.CodeBuilder
+	protobufModels map[*CCLModel][]protobufField
 }
 
 type goConstantGroup struct {
 	Enums []*CCLEnum
+}
+
+type protobufField struct {
+	Field    *CCLField
+	Number   int
+	Encoding string
+	Wire     int
+	Packed   bool
+	Oneof    string
+	Presence int
+	Key      *protobufField
+	Value    *protobufField
 }

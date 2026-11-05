@@ -37,8 +37,9 @@ tests/codeGen/*Gen/ccl_*_test*
 ccl-lang.github.io
 
 # All the huge examples with lots of real-world-like scenarios.
-./ccl-examples
+/ccl-examples/
 
 
 .local-private/
+.local-tmp/
 

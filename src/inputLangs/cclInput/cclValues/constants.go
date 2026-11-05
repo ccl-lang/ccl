@@ -22,6 +22,7 @@ const (
 	TypeNameDateTime = "datetime"
 	TypeNamePointer  = "pointer"
 	TypeNameArray    = "array"
+	TypeNameMap      = "map"
 )
 
 // general ccl keyword names

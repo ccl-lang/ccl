@@ -1,8 +1,13 @@
 package cclValues
 
-import "sync"
+import (
+	gValues "github.com/ccl-lang/ccl/src/core/globalValues"
+	"sync"
+)
 
 type CCLCodeContext struct {
+	// TargetLanguage selects name restrictions that differ between output languages.
+	TargetLanguage gValues.LanguageType
 	// typeDefinitionsCache is a cache for type definitions.
 	// This is used to avoid creating multiple instances of the same type definition.
 	// Key: full-name of the type definition (including namespace).

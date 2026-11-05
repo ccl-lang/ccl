@@ -45,3 +45,11 @@ func (c *CCLCodeContext) NewArrayTypeUsage(elementType *CCLTypeUsage, arrayLengt
 		underlyingType: elementType,
 	}
 }
+
+// NewMapTypeUsage represents a key/value collection without erasing either type.
+func (c *CCLCodeContext) NewMapTypeUsage(keyType, valueType *CCLTypeUsage) *CCLTypeUsage {
+	return &CCLTypeUsage{
+		definition:  c.NewTypeDefinition(&SimpleTypeName{TypeName: TypeNameMap, Namespace: NamespaceBuiltin}, TypeFlagBuiltIn|TypeFlagMap, 0),
+		genericArgs: []*CCLTypeUsage{keyType, valueType},
+	}
+}
