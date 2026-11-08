@@ -73,7 +73,9 @@ func (c *GDScriptGenerationContext) generateWireAnnotations(
 				builder.UnmapVar("annotation", "value")
 			}
 		}
-	} else if c.NeedsBinarySerialization(CurrentLanguage, model) {
+	}
+
+	if c.NeedsBinarySerialization(CurrentLanguage, model) {
 		usage := field.Type
 		if usage.IsArray() {
 			usage = usage.GetUnderlyingType()

@@ -19,22 +19,25 @@ func (c *GDScriptGenerationContext) generateWGodotModel(model *CCLModel) error {
 	})
 	builder.BeginSection(model.GetFullName())
 	defer builder.EndSection()
-	base := "RefCounted"
 	protobuf := c.NeedsSerializationType(CurrentLanguage, model, "protobuf")
 	binary := c.NeedsBinarySerialization(CurrentLanguage, model)
 	json := c.NeedsJsonSerialization(CurrentLanguage, model)
-	if protobuf && binary {
-		return fmt.Errorf("%s: protobuf and binary cannot both own serialize_binary", model.Name)
+	interfaces := make([]string, 0, 3)
+	if protobuf {
+		interfaces = append(interfaces, "ProtobufSerializable")
+	}
+
+	if binary {
+		interfaces = append(interfaces, "BinarySerializable")
 	}
 
 	if json {
-		base = "JsonSerializable"
+		interfaces = append(interfaces, "JsonSerializable")
 	}
 
-	if protobuf {
-		base = "ProtobufSerializable"
-	} else if binary {
-		base = "BinarySerializable"
+	inheritance := ""
+	if len(interfaces) > 0 {
+		inheritance = " implements " + strings.Join(interfaces, ", ")
 	}
 
 	if c.PartialClassName == "" {
@@ -60,13 +63,13 @@ func (c *GDScriptGenerationContext) generateWGodotModel(model *CCLModel) error {
 		builder.LineD("@BinaryOptions($endian, $strict)")
 		builder.UnmapVar("endian", "strict")
 	}
-	builder.MapVarPairs("model", model.Name, "base", base)
+	builder.MapVarPairs("model", model.Name, "inheritance", inheritance)
 	if c.PartialClassName != "" {
-		builder.LineD("class $model extends $base:").Indent()
+		builder.LineD("class $model$inheritance:").Indent()
 	} else {
-		builder.LineD("class_name $model extends $base").NewLine()
+		builder.LineD("class_name $model$inheritance").NewLine()
 	}
-	builder.UnmapVar("base")
+	builder.UnmapVar("inheritance")
 	if c.NeedsModelIds(CurrentLanguage) {
 		builder.MapVarPairs(
 			"id",
