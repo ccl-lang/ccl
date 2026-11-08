@@ -1,18 +1,21 @@
 package gdGenerator
 
 import (
-	"github.com/ALiwoto/ssg/ssg/caseUtils"
 	gValues "github.com/ccl-lang/ccl/src/core/globalValues"
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclErrors"
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclUtils/codeBuilder"
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclValues"
 )
 
-func (c *GDScriptGenerationContext) generateSerializeBinaryMethod(model *CCLModel, builder *codeBuilder.CodeBuilder) error {
+func (c *GDScriptGenerationContext) generateSerializeBinaryMethod(
+	model *CCLModel,
+	builder *codeBuilder.CodeBuilder,
+) error {
 	endian, err := c.GetBinarySerializationEndian(CurrentLanguage, model)
 	if err != nil {
 		return err
 	}
+
 	bigEndian := "false"
 	if endian == gValues.EndianBig {
 		bigEndian = "true"
@@ -50,7 +53,7 @@ func (c *GDScriptGenerationContext) generateFieldSerializeBinary(
 	field *CCLField,
 	builder *codeBuilder.CodeBuilder,
 ) error {
-	fieldRawName := caseUtils.ToSnakeCase(field.GetName())
+	fieldRawName := c.FieldNames[field]
 	resultField := "self." + fieldRawName
 	modelName := field.OwnedBy.GetName()
 	targetFieldTypeName := gdStorageTypeName(field.Type)
@@ -132,23 +135,25 @@ func (c *GDScriptGenerationContext) generateFieldSerializeBinary(
 	return nil
 }
 
-func (c *GDScriptGenerationContext) generateDeserializeBinaryMethod(model *CCLModel, builder *codeBuilder.CodeBuilder) error {
+func (c *GDScriptGenerationContext) generateDeserializeBinaryMethod(
+	model *CCLModel,
+	builder *codeBuilder.CodeBuilder,
+) error {
 	endian, err := c.GetBinarySerializationEndian(CurrentLanguage, model)
 	if err != nil {
 		return err
 	}
+
 	strictBinaryParsing, err := c.UsesStrictBinaryParsing(CurrentLanguage, model)
 	if err != nil {
 		return err
 	}
-	useWGodot, err := c.UsesWGodot(CurrentLanguage, model)
-	if err != nil {
-		return err
-	}
+
 	bigEndian := "false"
 	if endian == gValues.EndianBig {
 		bigEndian = "true"
 	}
+
 	binaryParseFallback := modelResultName
 	if strictBinaryParsing {
 		binaryParseFallback = "null"
@@ -183,7 +188,6 @@ func (c *GDScriptGenerationContext) generateDeserializeBinaryMethod(model *CCLMo
 			err := c.generateArrayDeserializeBinary(
 				field,
 				builder,
-				useWGodot,
 			)
 			if err != nil {
 				return err
@@ -195,7 +199,6 @@ func (c *GDScriptGenerationContext) generateDeserializeBinaryMethod(model *CCLMo
 		err := c.generateFieldDeserializeBinary(
 			field,
 			builder,
-			useWGodot,
 		)
 		if err != nil {
 			return err
@@ -211,9 +214,8 @@ func (c *GDScriptGenerationContext) generateDeserializeBinaryMethod(model *CCLMo
 func (c *GDScriptGenerationContext) generateFieldDeserializeBinary(
 	field *CCLField,
 	builder *codeBuilder.CodeBuilder,
-	useWGodot bool,
 ) error {
-	fieldRawName := caseUtils.ToSnakeCase(field.GetName())
+	fieldRawName := c.FieldNames[field]
 	resultField := modelResultName + "." + fieldRawName
 	targetFieldTypeName := gdStorageTypeName(field.Type)
 	fieldLenName := fieldRawName + "_len"
@@ -221,12 +223,8 @@ func (c *GDScriptGenerationContext) generateFieldDeserializeBinary(
 	if err != nil {
 		return err
 	}
-	getDataCall := ""
-	if useWGodot {
-		getDataCall = "get_data_bytes(" + fieldLenName + ")"
-	} else {
-		getDataCall = "get_data(" + fieldLenName + ")[1]"
-	}
+
+	getDataCall := "get_data(" + fieldLenName + ")[1]"
 
 	builder.ExpectMappedVars(
 		"model",

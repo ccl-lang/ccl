@@ -38,8 +38,8 @@ func ResolveCCLFields(definition *cclValues.SourceCodeDefinition, ast *cclAst.CC
 			}
 
 			// Go has separate field and package scopes: Role Role and String string
-			// are valid declarations. Other targets retain their name restrictions.
-			if ctx.TargetLanguage != gValues.LanguageGo {
+			// are valid declarations. GDScript emits snake_case fields and qualified types.
+			if ctx.TargetLanguage != gValues.LanguageGo && ctx.TargetLanguage != gValues.LanguageGd {
 				if err := nameValidator.ValidateFieldName(
 					modelNamespace,
 					modelDef.Name,

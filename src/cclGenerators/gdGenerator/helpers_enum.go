@@ -23,6 +23,7 @@ func gdDefaultLiteral(value any) string {
 		if typedValue {
 			return "true"
 		}
+
 		return "false"
 	default:
 		return fmt.Sprintf("%v", typedValue)

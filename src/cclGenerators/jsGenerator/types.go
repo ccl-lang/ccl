@@ -32,4 +32,6 @@ type JavaScriptGenerationContext struct {
 
 	// SingleFileName is the name of the single file to generate
 	SingleFileName string
+
+	CommonJS bool
 }

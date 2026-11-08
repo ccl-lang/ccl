@@ -25,8 +25,17 @@ func DoGenerateCode(options *CodeGenerationOptions) (*CodeGenerationResult, erro
 		for _, definition := range base.GetGenerationTypeDefinitions() {
 			if definition.IsCustomModel() &&
 				base.NeedsSerializationType(target, definition.GetModelDefinition(), "protobuf") {
+				if target == gValues.LanguageGd {
+					wgodot, err := base.UsesWGodot(target, definition.GetModelDefinition())
+					if err != nil {
+						return nil, err
+					}
+					if wgodot {
+						continue
+					}
+				}
 				return nil, fmt.Errorf(
-					"protobuf serialization is currently supported only for Go (requested %s)",
+					"protobuf serialization requires Go or GDScript with UseWGodot(true) (requested %s)",
 					options.TargetLanguage,
 				)
 			}

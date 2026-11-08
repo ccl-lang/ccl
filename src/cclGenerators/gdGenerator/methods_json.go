@@ -1,7 +1,6 @@
 package gdGenerator
 
 import (
-	"github.com/ALiwoto/ssg/ssg/caseUtils"
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclUtils/codeBuilder"
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclValues"
 )
@@ -13,12 +12,15 @@ func (c *GDScriptGenerationContext) generateSerializeJsonMethods(
 	if err := c.generateSerializeJsonDictMethod(model, builder); err != nil {
 		return err
 	}
+
 	if err := c.generateSerializeJsonMethod(builder); err != nil {
 		return err
 	}
+
 	if err := c.generateDeserializeJsonDictMethod(model, builder); err != nil {
 		return err
 	}
+
 	if err := c.generateDeserializeJsonMethod(builder); err != nil {
 		return err
 	}
@@ -46,6 +48,7 @@ func (c *GDScriptGenerationContext) generateSerializeJsonDictMethod(
 			if err != nil {
 				return err
 			}
+
 			continue
 		}
 
@@ -102,6 +105,7 @@ func (c *GDScriptGenerationContext) generateDeserializeJsonDictMethod(
 			if err != nil {
 				return err
 			}
+
 			continue
 		}
 
@@ -155,7 +159,7 @@ func (c *GDScriptGenerationContext) generateFieldSerializeJson(
 	jsonName string,
 	builder *codeBuilder.CodeBuilder,
 ) {
-	fieldRawName := caseUtils.ToSnakeCase(field.Name)
+	fieldRawName := c.FieldNames[field]
 	resultField := "self." + fieldRawName
 
 	builder.MapVarPairs(
@@ -190,7 +194,7 @@ func (c *GDScriptGenerationContext) generateArraySerializeJson(
 	builder *codeBuilder.CodeBuilder,
 ) error {
 	targetFieldType := field.Type.GetUnderlyingType()
-	fieldRawName := caseUtils.ToSnakeCase(field.Name)
+	fieldRawName := c.FieldNames[field]
 	resultField := "self." + fieldRawName
 	listName := fieldRawName + "_list"
 

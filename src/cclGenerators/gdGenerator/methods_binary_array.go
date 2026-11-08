@@ -1,7 +1,6 @@
 package gdGenerator
 
 import (
-	"github.com/ALiwoto/ssg/ssg/caseUtils"
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclErrors"
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclUtils/codeBuilder"
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclValues"
@@ -14,7 +13,7 @@ func (c *GDScriptGenerationContext) generateArraySerializeBinary(
 	targetFieldType := field.Type.GetUnderlyingType()
 	targetFieldTypeName := gdStorageTypeName(targetFieldType)
 	modelName := field.OwnedBy.GetName()
-	fieldRawName := caseUtils.ToSnakeCase(field.GetName())
+	fieldRawName := c.FieldNames[field]
 	resultField := "self." + fieldRawName
 
 	builder.ExpectMappedVars(
@@ -98,26 +97,22 @@ func (c *GDScriptGenerationContext) generateArraySerializeBinary(
 func (c *GDScriptGenerationContext) generateArrayDeserializeBinary(
 	field *CCLField,
 	builder *codeBuilder.CodeBuilder,
-	useWGodot bool,
 ) error {
 	targetFieldType := field.Type.GetUnderlyingType()
-	fieldRawName := caseUtils.ToSnakeCase(field.GetName())
+	fieldRawName := c.FieldNames[field]
 	resultField := modelResultName + "." + fieldRawName
 	targetFieldTypeName := gdStorageTypeName(targetFieldType)
 	fieldTargetLangType, err := c.getGDScriptType(field)
 	if err != nil {
 		return err
 	}
+
 	enumCastSuffix, err := c.getGDScriptEnumCastSuffix(targetFieldType, field.OwnedBy)
 	if err != nil {
 		return err
 	}
-	getDataCall := ""
-	if useWGodot {
-		getDataCall = "get_data_bytes(item_len)"
-	} else {
-		getDataCall = "get_data(item_len)[1]"
-	}
+
+	getDataCall := "get_data(item_len)[1]"
 
 	builder.ExpectMappedVars(
 		"model",

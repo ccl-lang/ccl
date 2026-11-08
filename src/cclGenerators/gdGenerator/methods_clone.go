@@ -1,7 +1,6 @@
 package gdGenerator
 
 import (
-	"github.com/ALiwoto/ssg/ssg/caseUtils"
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclUtils/codeBuilder"
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclValues"
 )
@@ -42,7 +41,7 @@ func (c *GDScriptGenerationContext) generateDeepCloneField(
 	field *CCLField,
 	builder *codeBuilder.CodeBuilder,
 ) {
-	fieldName := caseUtils.ToSnakeCase(field.Name)
+	fieldName := c.FieldNames[field]
 	builder.MapVarPairs(
 		"field", fieldName,
 	)

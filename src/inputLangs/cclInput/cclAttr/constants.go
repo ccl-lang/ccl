@@ -18,6 +18,7 @@ const (
 	AttrAddAnnotation             CCLAttributeName = "AddAnnotation"
 	AttrStrictBinaryParsing       CCLAttributeName = "StrictBinaryParsing"
 	AttrUseWGodot                 CCLAttributeName = "UseWGodot"
+	AttrPartialClassName          CCLAttributeName = "PartialClassName"
 	AttrEnumMemberNamingStyle     CCLAttributeName = "EnumMemberNamingStyle"
 	AttrEnumMemberNamePrefix      CCLAttributeName = "EnumMemberNamePrefix"
 	AttrEnumTypeNamePrefix        CCLAttributeName = "EnumTypeNamePrefix"

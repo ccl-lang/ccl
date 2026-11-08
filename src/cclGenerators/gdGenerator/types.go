@@ -26,5 +26,8 @@ type GDScriptGenerationContext struct {
 	ModelSections map[string][]string
 
 	// OutputFiles is the list of generated files.
-	OutputFiles []string
+	OutputFiles      []string
+	PartialClassName string
+	PartialFiles     map[string]*codeBuilder.CodeBuilder
+	FieldNames       map[*CCLField]string
 }

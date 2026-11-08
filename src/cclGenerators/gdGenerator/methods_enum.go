@@ -53,6 +53,10 @@ func (c *GDScriptGenerationContext) getGDScriptEnumDeclarationName(enumDef *CCLE
 		return enumTypeName, nil
 	}
 
+	if c.PartialClassName != "" {
+		return enumTypeName, nil
+	}
+
 	return enumTypeName + "Enum", nil
 }
 
@@ -76,7 +80,11 @@ func (c *GDScriptGenerationContext) getGDScriptEnumTypeReference(
 			return enumDeclarationName, nil
 		}
 
-		return enumDef.OwnedBy.Name + "." + enumDeclarationName, nil
+		return c.qualifiedModelName(enumDef.OwnedBy.Name) + "." + enumDeclarationName, nil
+	}
+
+	if c.PartialClassName != "" {
+		return c.PartialClassName + "." + enumDeclarationName, nil
 	}
 
 	return enumTypeName + "." + enumDeclarationName, nil
@@ -118,12 +126,16 @@ func (c *GDScriptGenerationContext) getGDScriptEnumReference(
 			return enumTypeName + "." + memberName, nil
 		}
 
-		return enumDef.OwnedBy.Name + "." + enumTypeName + "." + memberName, nil
+		return c.qualifiedModelName(enumDef.OwnedBy.Name) + "." + enumTypeName + "." + memberName, nil
 	}
 
 	enumDeclarationName, err := c.getGDScriptEnumDeclarationName(enumDef)
 	if err != nil {
 		return "", err
+	}
+
+	if c.PartialClassName != "" {
+		return c.PartialClassName + "." + enumDeclarationName + "." + memberName, nil
 	}
 
 	return enumTypeName + "." + enumDeclarationName + "." + memberName, nil

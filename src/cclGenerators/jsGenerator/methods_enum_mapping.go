@@ -19,7 +19,9 @@ func (c *JavaScriptGenerationContext) generateEnumMappings(
 	if enumDef.IsNested() {
 		builder.LineD("static $mapHelpers = class {")
 	} else {
-		builder.LineD("export class $mapHelpers {")
+		builder.MapVarPairs("mappingDeclaration", c.exportPrefix()+"class")
+		builder.LineD("$mappingDeclaration $mapHelpers {")
+		builder.UnmapVar("mappingDeclaration")
 	}
 	builder.Indent()
 	for _, mapping := range mappings {
@@ -42,7 +44,7 @@ func (c *JavaScriptGenerationContext) generateEnumMappings(
 				importName = mapping.Target.OwnedBy.Name
 				fileName = importName
 			}
-			builder.DoImport(importName, "import { "+importName+" } from './"+fileName+".js';")
+			c.importJavaScript(builder, importName, fileName)
 		}
 		fallback, err := c.getJavaScriptEnumReference(mapping.Target, mapping.Fallback)
 		if err != nil {
@@ -85,6 +87,9 @@ func (c *JavaScriptGenerationContext) generateEnumMappings(
 	}
 	builder.Unindent().
 		WriteLine("}")
+	if !enumDef.IsNested() {
+		c.exportCommonJS(builder, sourceType+"Mappings")
+	}
 	builder.UnmapVar(
 		"mapHelpers",
 		"mapMethod",

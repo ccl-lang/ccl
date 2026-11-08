@@ -14,31 +14,55 @@ func (c *GDScriptGenerationContext) generateEnumMappings(
 		if err != nil {
 			return err
 		}
+
 		targetType, err := c.getGDScriptEnumTypeName(mapping.Target)
 		if err != nil {
 			return err
 		}
+
 		targetDeclaration, err := c.getGDScriptEnumDeclarationName(mapping.Target)
 		if err != nil {
 			return err
 		}
+
 		if mapping.Target.IsNested() {
 			targetType = mapping.Target.OwnedBy.Name
 		}
+
 		targetReference := targetType + "." + targetDeclaration
+		if c.PartialClassName != "" {
+			if mapping.Target.IsNested() {
+				targetReference = c.qualifiedModelName(mapping.Target.OwnedBy.Name) + "." + targetDeclaration
+			} else {
+				targetReference = c.PartialClassName + "." + targetDeclaration
+			}
+		}
+
 		methodTarget := targetType
 		if mapping.Target.IsNested() {
 			methodTarget += "_" + targetDeclaration
 		}
-		fallback, err := c.getGDScriptEnumReference(mapping.Target, mapping.Fallback, enumDef.OwnedBy)
+
+		fallback, err := c.getGDScriptEnumReference(
+			mapping.Target,
+			mapping.Fallback,
+			enumDef.OwnedBy,
+		)
 		if err != nil {
 			return err
 		}
+
 		methodName := gValues.StyleSnakeCase.ApplyStyle(sourceType + "_to_" + methodTarget)
-		methodName, err = c.GetEnumMappingMethodName(CurrentLanguage, enumDef, mapping.Target, methodName)
+		methodName, err = c.GetEnumMappingMethodName(
+			CurrentLanguage,
+			enumDef,
+			mapping.Target,
+			methodName,
+		)
 		if err != nil {
 			return err
 		}
+
 		builder.MapVarPairs(
 			"mapMethod", methodName,
 			"mapTarget", targetReference,
@@ -55,10 +79,16 @@ func (c *GDScriptGenerationContext) generateEnumMappings(
 				if err != nil {
 					return err
 				}
-				target, err := c.getGDScriptEnumReference(mapping.Target, branch.Target, enumDef.OwnedBy)
+
+				target, err := c.getGDScriptEnumReference(
+					mapping.Target,
+					branch.Target,
+					enumDef.OwnedBy,
+				)
 				if err != nil {
 					return err
 				}
+
 				builder.MapVarPairs(
 					"mapCase", source,
 					"mapResult", target,

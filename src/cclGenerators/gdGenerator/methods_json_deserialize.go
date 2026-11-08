@@ -1,7 +1,6 @@
 package gdGenerator
 
 import (
-	"github.com/ALiwoto/ssg/ssg/caseUtils"
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclErrors"
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclUtils/codeBuilder"
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclValues"
@@ -12,7 +11,7 @@ func (c *GDScriptGenerationContext) generateFieldDeserializeJson(
 	jsonName string,
 	builder *codeBuilder.CodeBuilder,
 ) error {
-	fieldRawName := caseUtils.ToSnakeCase(field.Name)
+	fieldRawName := c.FieldNames[field]
 	targetFieldTypeName := gdStorageTypeName(field.Type)
 	resultField := modelResultName + "." + fieldRawName
 	valueName := fieldRawName + "_value"
@@ -186,7 +185,8 @@ func (c *GDScriptGenerationContext) generateArrayDeserializeJson(
 	if err != nil {
 		return err
 	}
-	fieldRawName := caseUtils.ToSnakeCase(field.Name)
+
+	fieldRawName := c.FieldNames[field]
 	resultField := modelResultName + "." + fieldRawName
 	valueName := fieldRawName + "_value"
 	listName := fieldRawName + "_list"

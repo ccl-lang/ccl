@@ -216,6 +216,11 @@ func TestGdGeneratorUseWGodot(t *testing.T) {
 #[SerializationType("binary")]
 #[$gd:UseWGodot(false)]
 
+model StandardCardInfo {
+	Name: string;
+}
+
+[$gd:UseWGodot(true)]
 model ApiCardInfo {
 	Name: string;
 }
@@ -242,22 +247,39 @@ model ApiCardEnvelope {
 		t.Fatalf("Failed to generate GDScript code: %v", err)
 	}
 
-	cardInfoContent := readGeneratedGdModel(t, result.OutputFiles, "class_name ApiCardInfo")
-	if !strings.Contains(cardInfoContent, "var name_len := buffer.get_u32()") {
-		t.Fatalf("Expected global UseWGodot(false) to use inferred length declaration.\nGenerated:\n%s", cardInfoContent)
+	standardCardContent := readGeneratedGdModel(t, result.OutputFiles, "class_name StandardCardInfo")
+	if !strings.Contains(standardCardContent, "var name_len := buffer.get_u32()") {
+		t.Fatalf(
+			"Expected global UseWGodot(false) to use inferred length declaration.\nGenerated:\n%s",
+			standardCardContent,
+		)
 	}
-	if !strings.Contains(cardInfoContent, "model_result.name = buffer.get_data(name_len)[1].get_string_from_utf8()") {
-		t.Fatalf("Expected global UseWGodot(false) to keep inline string get_data read.\nGenerated:\n%s", cardInfoContent)
+
+	if !strings.Contains(
+		standardCardContent,
+		"model_result.name = buffer.get_data(name_len)[1].get_string_from_utf8()",
+	) {
+		t.Fatalf(
+			"Expected global UseWGodot(false) to keep inline string get_data read.\nGenerated:\n%s",
+			standardCardContent,
+		)
 	}
 
 	envelopeContent := readGeneratedGdModel(t, result.OutputFiles, "class_name ApiCardEnvelope")
 	expectedSnippets := []string{
-		"var card_len := buffer.get_u32()",
-		"buffer.get_data_bytes",
+		"class_name ApiCardEnvelope extends BinarySerializable",
+		"@BinaryFieldOrder(0)",
+		"@BinaryFieldType(\"message\")",
+		"var card: ApiCardInfo",
+		"var cards: Array[ApiCardInfo]",
 	}
 	for _, snippet := range expectedSnippets {
 		if !strings.Contains(envelopeContent, snippet) {
-			t.Fatalf("Generated WGodot model is missing snippet %q.\nGenerated:\n%s", snippet, envelopeContent)
+			t.Fatalf(
+				"Generated WGodot model is missing snippet %q.\nGenerated:\n%s",
+				snippet,
+				envelopeContent,
+			)
 		}
 	}
 }
