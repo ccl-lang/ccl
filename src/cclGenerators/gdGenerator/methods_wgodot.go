@@ -99,27 +99,9 @@ func (c *GDScriptGenerationContext) generateWGodotModel(model *CCLModel) error {
 			return err
 		}
 
-		value := ""
-		if field.HasDefaultValue() {
-			value = gdDefaultLiteral(field.GetDefaultValue())
-			if enumRef := c.GetEnumDefaultReference(field); enumRef != nil {
-				value, err = c.getGDScriptEnumReference(enumRef.Enum, enumRef.Member, model)
-				if err != nil {
-					return err
-				}
-			}
-			value = " = " + value
+		if err := c.generateFieldDeclaration(builder, field, fieldType); err != nil {
+			return err
 		}
-		builder.MapVarPairs(
-			"field",
-			c.FieldNames[field],
-			"type",
-			fieldType,
-			"value",
-			value,
-		)
-		builder.LineD("var $field: $type$value")
-		builder.UnmapVar("field", "type", "value")
 	}
 	if c.NeedsCloneMethods(CurrentLanguage, model) {
 		if err := c.generateCloneMethods(model, builder); err != nil {

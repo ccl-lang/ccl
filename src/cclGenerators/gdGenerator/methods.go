@@ -237,20 +237,9 @@ func (c *GDScriptGenerationContext) generateModelClass(
 			}
 		}
 
-		fieldLine := "var " + c.FieldNames[field] + ": " + varType
-		if field.HasDefaultValue() {
-			defaultValue := gdDefaultLiteral(field.GetDefaultValue())
-			if enumRef := c.GetEnumDefaultReference(field); enumRef != nil {
-				ref, err := c.getGDScriptEnumReference(enumRef.Enum, enumRef.Member, model)
-				if err != nil {
-					return err
-				}
-
-				defaultValue = ref
-			}
-			fieldLine += " = " + defaultValue
+		if err := c.generateFieldDeclaration(builder, field, varType); err != nil {
+			return err
 		}
-		builder.WriteLine(fieldLine)
 	}
 	builder.NewLine()
 
@@ -267,6 +256,48 @@ func (c *GDScriptGenerationContext) generateModelClass(
 		}
 	}
 
+	return nil
+}
+
+func (c *GDScriptGenerationContext) generateFieldDeclaration(
+	builder *codeBuilder.CodeBuilder,
+	field *CCLField,
+	fieldType string,
+) error {
+	value := ""
+	if field.HasDefaultValue() {
+		value = gdDefaultLiteral(field.GetDefaultValue())
+		if enumRef := c.GetEnumDefaultReference(field); enumRef != nil {
+			var err error
+			value, err = c.getGDScriptEnumReference(enumRef.Enum, enumRef.Member, field.OwnedBy)
+			if err != nil {
+				return err
+			}
+		}
+	} else if field.Type.IsCustomTypeEnum() {
+		hasZero := false
+		for _, member := range field.Type.GetDefinition().GetEnumDefinition().Members {
+			if member.Value == 0 {
+				hasZero = true
+				break
+			}
+		}
+
+		if !hasZero {
+			// The wire default is zero, not the first declared enum member.
+			builder.WriteLine(
+				"@warning_ignore(\"int_as_enum_without_match\") # Protocol zero default.",
+			)
+			value = "0 as " + fieldType
+		}
+	}
+
+	if value != "" {
+		value = " = " + value
+	}
+	builder.MapVarPairs("field", c.FieldNames[field], "type", fieldType, "value", value)
+	builder.LineD("var $field: $type$value")
+	builder.UnmapVar("field", "type", "value")
 	return nil
 }
 
