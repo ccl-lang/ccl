@@ -11,6 +11,16 @@ var (
 )
 
 var (
+	packedArrayTypes = map[string]string{
+		"uint8":   "PackedByteArray",
+		"int32":   "PackedInt32Array",
+		"int64":   "PackedInt64Array",
+		"float32": "PackedFloat32Array",
+		"float64": "PackedFloat64Array",
+		"string":  "PackedStringArray",
+		"Vector3": "PackedVector3Array",
+	}
+
 	LanguageAliases = []string{
 		"gd",
 		"godot",

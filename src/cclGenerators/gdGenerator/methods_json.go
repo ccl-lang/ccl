@@ -175,7 +175,9 @@ func (c *GDScriptGenerationContext) generateFieldSerializeJson(
 	case cclValues.TypeNameVector3:
 		builder.LineD(`data["$jsonName"] = [$field.x, $field.y, $field.z]`)
 	case cclValues.TypeNameBytes:
-		builder.LineD(`data["$jsonName"] = Marshalls.raw_to_base64($field)`)
+		builder.LineD(
+			`data["$jsonName"] = "" if $field.is_empty() else Marshalls.raw_to_base64($field)`,
+		)
 	default:
 		if field.IsCustomTypeModel() {
 			builder.WriteLine(`@warning_ignore("incompatible_ternary")`).
@@ -219,7 +221,7 @@ func (c *GDScriptGenerationContext) generateArraySerializeJson(
 	case cclValues.TypeNameVector3:
 		builder.LineD("$list.append([item.x, item.y, item.z])")
 	case cclValues.TypeNameBytes:
-		builder.LineD("$list.append(Marshalls.raw_to_base64(item))")
+		builder.LineD(`$list.append("" if item.is_empty() else Marshalls.raw_to_base64(item))`)
 	default:
 		if targetFieldType.IsCustomTypeModel() {
 			// this will definitely break for < godot 4.0 (e.g. 3.x)

@@ -232,7 +232,9 @@ func (c *GDScriptGenerationContext) generateArrayDeserializeJson(
 		WriteLine("return null").
 		Unindent()
 
-	builder.LineD("var $list = [] as $fieldTargetT").
+	builder.MapVarPairs("fieldEmpty", gdArrayInitializer(field, fieldTargetLangType))
+	defer builder.UnmapVar("fieldEmpty")
+	builder.LineD("var $list: $fieldTargetT = $fieldEmpty").
 		LineD("for item in $value:").
 		Indent()
 
@@ -260,9 +262,25 @@ func (c *GDScriptGenerationContext) generateArrayDeserializeJson(
 			LineD("item.is_valid_int())").
 			Unindent().
 			WriteLine("):").
-			Indent().
-			LineD("$list.append(int(item)$enumCast)").
-			Unindent().
+			Indent()
+		if !targetFieldType.IsCustomTypeEnum() &&
+			(targetFieldTypeName == cclValues.TypeNameInt32 ||
+				targetFieldTypeName == cclValues.TypeNameUint8) {
+			minimum, maximum := "-2147483648", "2147483647"
+			if targetFieldTypeName == cclValues.TypeNameUint8 {
+				minimum, maximum = "0", "255"
+			}
+			builder.MapVarPairs("minimum", minimum, "maximum", maximum)
+			builder.WriteLine("var integer_item := int(item)").
+				LineD("if integer_item < $minimum or integer_item > $maximum:").Indent().
+				LineD(`push_error("Integer out of range for $field in $model")`).
+				WriteLine("return null").Unindent().
+				LineD("$list.append(integer_item)")
+			builder.UnmapVar("minimum", "maximum")
+		} else {
+			builder.LineD("$list.append(int(item)$enumCast)")
+		}
+		builder.Unindent().
 			WriteLine("else:").
 			Indent().
 			LineD(`push_error("Expected number for every element of field $field in " +`).

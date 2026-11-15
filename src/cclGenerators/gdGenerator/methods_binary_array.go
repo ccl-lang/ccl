@@ -136,8 +136,10 @@ func (c *GDScriptGenerationContext) generateArrayDeserializeBinary(
 	)
 
 	c.generateBinaryDeserializeBoundsCheck(builder, "4")
+	builder.MapVarPairs("fieldEmpty", gdArrayInitializer(field, fieldTargetLangType))
+	defer builder.UnmapVar("fieldEmpty")
 	builder.LineD("var $fieldLen := buffer.get_u32()").
-		LineD("$field = [] as $fieldTargetT").
+		LineD("$field = $fieldEmpty").
 		LineD("for i in range($fieldLen):").
 		Indent()
 

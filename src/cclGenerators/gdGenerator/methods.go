@@ -363,6 +363,9 @@ func (c *GDScriptGenerationContext) getGDScriptType(
 	targetType := field.Type
 	if targetType.IsArray() {
 		targetType = targetType.GetUnderlyingType()
+		if packed := packedArrayTypes[targetType.GetName()]; packed != "" {
+			return packed, nil
+		}
 	}
 
 	gdType := CCLTypesToGdTypes[targetType.GetName()]

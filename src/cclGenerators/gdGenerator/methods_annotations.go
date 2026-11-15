@@ -89,6 +89,10 @@ func (c *GDScriptGenerationContext) generateWireAnnotations(
 	}
 
 	if c.NeedsJsonSerialization(CurrentLanguage, model) {
+		if field.IsArray() && field.Type.GetUnderlyingType().GetName() == cclValues.TypeNameUint8 {
+			builder.WriteLine("@JsonEncoding(\"uint8\")")
+		}
+
 		name, err := c.GetJsonFieldName(CurrentLanguage, model, field)
 		if err != nil {
 			return err

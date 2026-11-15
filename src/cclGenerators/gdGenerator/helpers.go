@@ -8,6 +8,14 @@ import (
 	gValues "github.com/ccl-lang/ccl/src/core/globalValues"
 )
 
+func gdArrayInitializer(field *CCLField, fieldType string) string {
+	if packedArrayTypes[field.Type.GetUnderlyingType().GetName()] != "" {
+		return fieldType + "()"
+	}
+
+	return "[] as " + fieldType
+}
+
 // GenerateCode generates GDScript code from the provided CCL source file.
 func GenerateCode(options *gen.CodeGenerationOptions) (*gen.CodeGenerationResult, error) {
 	// If the output directory does not exist, create it recursively.

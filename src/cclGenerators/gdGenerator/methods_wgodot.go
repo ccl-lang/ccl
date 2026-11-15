@@ -67,7 +67,13 @@ func (c *GDScriptGenerationContext) generateWGodotModel(model *CCLModel) error {
 	if c.PartialClassName != "" {
 		builder.LineD("class $model$inheritance:").Indent()
 	} else {
-		builder.LineD("class_name $model$inheritance").NewLine()
+		builder.LineD("class_name $model")
+		if len(interfaces) > 0 {
+			builder.MapVarPairs("interfaces", strings.Join(interfaces, ", "))
+			builder.LineD("implements $interfaces")
+			builder.UnmapVar("interfaces")
+		}
+		builder.NewLine()
 	}
 	builder.UnmapVar("inheritance")
 	if c.NeedsModelIds(CurrentLanguage) {
@@ -154,6 +160,10 @@ func (c *GDScriptGenerationContext) getWGodotType(
 	model *CCLModel,
 ) (string, error) {
 	if usage.IsArray() {
+		if packed := packedArrayTypes[usage.GetUnderlyingType().GetName()]; packed != "" {
+			return packed, nil
+		}
+
 		element, err := c.getWGodotType(usage.GetUnderlyingType(), model)
 		return "Array[" + element + "]", err
 	}

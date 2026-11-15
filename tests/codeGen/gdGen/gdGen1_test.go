@@ -267,7 +267,7 @@ model ApiCardEnvelope {
 
 	envelopeContent := readGeneratedGdModel(t, result.OutputFiles, "class_name ApiCardEnvelope")
 	expectedSnippets := []string{
-		"class_name ApiCardEnvelope implements BinarySerializable",
+		"class_name ApiCardEnvelope\nimplements BinarySerializable",
 		"@BinaryFieldOrder(0)",
 		"@BinaryFieldType(\"message\")",
 		"var card: ApiCardInfo",
