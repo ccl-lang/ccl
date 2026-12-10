@@ -2,6 +2,8 @@ package pyGenerator
 
 import (
 	"os"
+	"slices"
+	"strings"
 
 	"github.com/ccl-lang/ccl/src/inputLangs/cclInput/cclUtils/codeBuilder"
 )
@@ -19,6 +21,7 @@ func (c *PythonGenerationContext) generateInitFile() error {
 		WriteLine("__all__ = [").
 		Indent()
 
+	var exportedNames []string
 	// Import all classes
 	for _, typeDef := range c.GetGenerationTypeDefinitions() {
 		if typeDef.IsCustomModel() {
@@ -26,9 +29,10 @@ func (c *PythonGenerationContext) generateInitFile() error {
 			if err != nil {
 				return err
 			}
+
 			builder.DoImport(typeDef.GetFullName(), importLine)
 
-			builder.WriteLine("\"" + typeDef.GetName() + "\",")
+			exportedNames = append(exportedNames, typeDef.GetName())
 			continue
 		}
 
@@ -42,19 +46,29 @@ func (c *PythonGenerationContext) generateInitFile() error {
 			if err != nil {
 				return err
 			}
+
 			builder.DoImport(enumDef.GetFullName(), importLine)
 
 			enumTypeName, err := c.getPythonEnumLocalTypeName(enumDef)
 			if err != nil {
 				return err
 			}
-			builder.WriteLine("\"" + enumTypeName + "\",")
+
+			exportedNames = append(exportedNames, enumTypeName)
 		}
 	}
 
+	slices.SortFunc(exportedNames, func(left, right string) int {
+		return strings.Compare(strings.ToLower(left), strings.ToLower(right))
+	})
+	for _, name := range exportedNames {
+		builder.MapVar("exportedName", name).
+			LineD("\"$exportedName\",")
+	}
+	builder.UnmapVar("exportedName")
 	builder.Unindent()
 	builder.WriteLine("]")
 
 	path := c.Options.OutputPath + string(os.PathSeparator) + "__init__.py"
-	return c.WriteCodeFile(path, builder.Build(nil))
+	return c.WriteCodeFile(path, builder.FormatImports(formatPythonImports).Build(nil))
 }
